@@ -176,6 +176,7 @@ function Confirm({ store, initial, onDone, toast }) {
           known_orgs: store.live("org").map((o) => o.name), known_projects: store.live("project").map((p) => p.name),
         });
         if (!alive) return;
+        if (!r.analysis.is_business && (r.analysis.confidence ?? 0) >= 0.7) { setPhase("skipped"); return; }
         setD(draftFrom(r.analysis, initial.text, initial.source, "제이피앤텍")); setPhase("ready");
       } catch (e) { if (alive) { setErr(e.message); setPhase("failed"); } }
     })();
@@ -192,6 +193,7 @@ function Confirm({ store, initial, onDone, toast }) {
   </div>`;
   if (phase === "failed") return html`<div><${Band} text="분석하지 못했습니다." /><div class="panel"><div style="color:var(--red)">${err}</div><div class="actions"><button class="btn" onClick=${onDone}>닫기</button></div></div></div>`;
   if (phase === "saved") return html`<div><${Band} text="등록했습니다. 폰 앱이 다음에 열릴 때 일정을 삼성 캘린더에 넣습니다." /><div class="actions"><button class="btn primary" onClick=${onDone}>닫기</button></div></div>`;
+  if (phase === "skipped") return html`<div><${Band} text="사업과 관계없는 대화로 보여 저장하지 않았습니다. 잘못 판단했다면 유형을 직접 고를 수 있게 카드를 열어 드리겠습니다." /><div class="actions"><button class="btn" onClick=${() => { setD(draftFrom({ ...{}, entity: "불명", counterpart: {}, type: "info", urgency: "normal", summary: "", decisions: [], events: [], tasks: [], money: [], questions: [], confidence: 0 }, initial.text, initial.source, "제이피앤텍")); setPhase("ready"); }}>그래도 정리하기</button><button class="btn ghost" onClick=${onDone}>닫기</button></div></div>`;
 
   const save = async () => {
     setSaving(true);

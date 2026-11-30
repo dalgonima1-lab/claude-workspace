@@ -83,7 +83,7 @@ fun ConfirmScreen(vm: ConfirmViewModel, onFinished: () -> Unit) {
         is ConfirmState.Failed -> FailedView(s, onRetry = vm::retry, onClose = onFinished)
         is ConfirmState.Ready -> ReadyView(s, vm)
         is ConfirmState.Saved -> SavedView(s, onClose = onFinished)
-        ConfirmState.Discarded -> DiscardedView(onClose = onFinished)
+        is ConfirmState.Discarded -> DiscardedView(reason = s.reason, onClose = onFinished)
     }
 }
 
@@ -170,11 +170,10 @@ private fun SavedView(s: ConfirmState.Saved, onClose: () -> Unit) {
 }
 
 @Composable
-private fun DiscardedView(onClose: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(24.dp)) {
-        Text("저장하지 않았습니다", style = MaterialTheme.typography.titleLarge)
-        Spacer(Modifier.height(16.dp))
-        Button(onClick = onClose) { Text("닫기") }
+private fun DiscardedView(reason: String?, onClose: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        AssistantBand(kicker = null, voice = voice(reason ?: "저장하지 않았습니다."))
+        Button(onClick = onClose, modifier = Modifier.padding(horizontal = 20.dp)) { Text("닫기") }
     }
 }
 

@@ -19,7 +19,7 @@ sealed interface ConfirmState {
     data class Ready(val draft: ConfirmDraft, val saving: Boolean = false, val reply: String? = null, val replyLoading: Boolean = false, val message: String? = null) : ConfirmState
     data class Saved(val result: SaveResult) : ConfirmState
     data class Failed(val text: String, val source: String, val callerHint: String?, val message: String) : ConfirmState
-    data object Discarded : ConfirmState
+    data class Discarded(val reason: String? = null) : ConfirmState
 }
 
 class ConfirmViewModel(private val repo: Repository) : ViewModel() {
@@ -49,7 +49,13 @@ class ConfirmViewModel(private val repo: Repository) : ViewModel() {
             try {
                 val settings = repo.settings.current()
                 val res = repo.analyze(text, source, callerHint)
-                _state.value = ConfirmState.Ready(ConfirmDraft.from(res.analysis, text, source, settings.defaultEntity))
+                val a = res.analysis
+                // 사업과 무관하다고 확신하면 카드 없이 조용히 넘긴다. 확신이 낮으면 카드를 보여 사용자가 정한다.
+                if (!a.isBusiness && a.confidence >= 0.7) {
+                    _state.value = ConfirmState.Discarded("사업과 관계없는 대화로 보여 저장하지 않았습니다. 잘못 판단했다면 직접 입력에서 다시 붙여넣어 주세요.")
+                    return@launch
+                }
+                _state.value = ConfirmState.Ready(ConfirmDraft.from(a, text, source, settings.defaultEntity))
             } catch (e: RelayException) {
                 _state.value = ConfirmState.Failed(text, source, callerHint, e.message ?: "분석 실패")
             } catch (e: Exception) {
@@ -107,7 +113,7 @@ class ConfirmViewModel(private val repo: Repository) : ViewModel() {
         val uid = pendingUid
         pendingUid = null
         if (uid != null) viewModelScope.launch { repo.removePending(uid) }
-        _state.value = ConfirmState.Discarded
+        _state.value = ConfirmState.Discarded()
     }
 
     fun reset() { pendingUid = null; _state.value = ConfirmState.Idle }
