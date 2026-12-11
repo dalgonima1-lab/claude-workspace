@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.CalendarToday
+import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
@@ -42,6 +43,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.jpntech.bizassistant.ui.ask.AskScreen
+import com.jpntech.bizassistant.ui.ask.AskViewModel
 import com.jpntech.bizassistant.ui.confirm.ConfirmScreen
 import com.jpntech.bizassistant.ui.confirm.ConfirmViewModel
 import com.jpntech.bizassistant.ui.input.ManualInputScreen
@@ -60,6 +63,7 @@ private val destinations = listOf(
     Dest("today", "오늘", Icons.Outlined.CalendarToday),
     Dest("orgs", "거래처", Icons.Outlined.Business),
     Dest("tickets", "장애", Icons.Outlined.ReportProblem),
+    Dest("ask", "물어보기", Icons.Outlined.Forum),
     Dest("settings", "설정", Icons.Outlined.Settings),
 )
 
@@ -123,6 +127,13 @@ class MainActivity : ComponentActivity() {
         clipboardText.value = null
     }
 
+    private val askVm: AskViewModel by viewModels {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T = AskViewModel(BizApp.from(this@MainActivity).repository) as T
+        }
+    }
+
     private val confirmVm: ConfirmViewModel by viewModels {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -140,13 +151,13 @@ class MainActivity : ComponentActivity() {
             val expanded = sizeClass.widthSizeClass != WindowWidthSizeClass.Compact
             val clip by clipboardText
             val pending by pendingToOpen
-            BizTheme { MainScaffold(expanded = expanded, confirmVm = confirmVm, clipboard = clip, onClipboardHandled = { markClipboardHandled() }, pendingToOpen = pending, onPendingOpened = { pendingToOpen.value = null }) }
+            BizTheme { MainScaffold(expanded = expanded, confirmVm = confirmVm, askVm = askVm, clipboard = clip, onClipboardHandled = { markClipboardHandled() }, pendingToOpen = pending, onPendingOpened = { pendingToOpen.value = null }) }
         }
     }
 }
 
 @Composable
-private fun MainScaffold(expanded: Boolean, confirmVm: ConfirmViewModel, clipboard: String?, onClipboardHandled: () -> Unit, pendingToOpen: String?, onPendingOpened: () -> Unit) {
+private fun MainScaffold(expanded: Boolean, confirmVm: ConfirmViewModel, askVm: AskViewModel, clipboard: String?, onClipboardHandled: () -> Unit, pendingToOpen: String?, onPendingOpened: () -> Unit) {
     val nav = rememberNavController()
     LaunchedEffect(pendingToOpen) {
         if (pendingToOpen != null) {
@@ -168,7 +179,7 @@ private fun MainScaffold(expanded: Boolean, confirmVm: ConfirmViewModel, clipboa
                     }
                 }
             }
-            Column(Modifier.weight(1f)) { AppNavHost(nav, expanded, confirmVm, clipboard, onClipboardHandled) }
+            Column(Modifier.weight(1f)) { AppNavHost(nav, expanded, confirmVm, askVm, clipboard, onClipboardHandled) }
         }
     } else {
         Scaffold(
@@ -182,7 +193,7 @@ private fun MainScaffold(expanded: Boolean, confirmVm: ConfirmViewModel, clipboa
                 }
             },
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) { AppNavHost(nav, expanded, confirmVm, clipboard, onClipboardHandled) }
+            Column(Modifier.fillMaxSize().padding(padding)) { AppNavHost(nav, expanded, confirmVm, askVm, clipboard, onClipboardHandled) }
         }
     }
 }
@@ -202,7 +213,7 @@ private fun navTo(nav: NavHostController, route: String) {
 }
 
 @Composable
-private fun AppNavHost(nav: NavHostController, expanded: Boolean, confirmVm: ConfirmViewModel, clipboard: String?, onClipboardHandled: () -> Unit) {
+private fun AppNavHost(nav: NavHostController, expanded: Boolean, confirmVm: ConfirmViewModel, askVm: AskViewModel, clipboard: String?, onClipboardHandled: () -> Unit) {
     NavHost(navController = nav, startDestination = "today") {
         composable("today") {
             TodayScreen(
@@ -227,6 +238,13 @@ private fun AppNavHost(nav: NavHostController, expanded: Boolean, confirmVm: Con
         composable("orgs") { OrgsScreen(expanded = expanded, onOpenRecord = { uid -> nav.navigate("record/$uid") }) }
         composable("tickets") { TicketsScreen(expanded = expanded) }
         composable("settings") { SettingsScreen() }
+        composable("ask") {
+            AskScreen(
+                vm = askVm,
+                onOpenRecord = { uid -> nav.navigate("record/$uid") },
+                onOpenPending = { uid -> confirmVm.openPending(uid); nav.navigate("confirm") },
+            )
+        }
         composable("input") {
             ManualInputScreen(onAnalyze = { text, source ->
                 confirmVm.start(text, source)

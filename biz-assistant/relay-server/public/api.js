@@ -23,6 +23,7 @@ export const api = {
   analyze: (req) => call("/api/analyze", { method: "POST", body: JSON.stringify(req) }),
   draftReply: (analysis) => call("/api/draft-reply", { method: "POST", body: JSON.stringify({ analysis, tone: "formal" }) }),
   refine: (req) => call("/api/refine", { method: "POST", body: JSON.stringify(req) }),
+  ask: (question, history) => call("/api/ask", { method: "POST", body: JSON.stringify({ question, history }) }),
 };
 
 export const uid = () => (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "") : Math.random().toString(16).slice(2) + Date.now().toString(16));

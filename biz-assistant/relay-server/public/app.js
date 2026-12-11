@@ -480,8 +480,52 @@ function Settings({ store, onLogout }) {
   </div>`;
 }
 
+/* ---------- 물어보기 ---------- */
+const ASK_SUGGESTIONS = ["오늘 뭘 해야 하지?", "이번 주에 받을 돈이 있어?", "최근 누수 관련 통화 찾아줘", "아직 답 안 한 통화 있어?"];
+let askMemory = [];
+function Ask({ store, openPending, toast }) {
+  const [messages, setMessages] = useState(askMemory);
+  const [input, setInput] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [openUid, setOpenUid] = useState(null);
+  const endRef = useRef(null);
+  useEffect(() => { askMemory = messages; endRef.current?.scrollIntoView({ behavior: "smooth" }); }, [messages, busy]);
+  const send = async (q) => {
+    q = (q || "").trim(); if (!q || busy) return;
+    const history = messages.filter((m) => !m.error).slice(-10).map((m) => ({ role: m.role, content: m.text }));
+    setMessages((m) => [...m, { role: "user", text: q }]); setInput(""); setBusy(true);
+    try { const res = await api.ask(q, history); setMessages((m) => [...m, { role: "assistant", text: res.answer, sources: res.sources || [] }]); }
+    catch (e) { setMessages((m) => [...m, { role: "assistant", text: `답하지 못했습니다: ${e.message}`, error: true }]); }
+    finally { setBusy(false); }
+  };
+  const openSource = (s) => {
+    if (s.kind === "pending") { const p = store.live("pending").find((x) => x.uid === s.uid); if (p) openPending(p); else toast("이미 정리된 통화입니다."); return; }
+    setOpenUid(openUid === s.uid ? null : s.uid);
+  };
+  const openRecord = openUid && store.live("record").find((r) => r.uid === openUid);
+  return html`<div class="ask">
+    <${Band} kicker="물어보기" text=${busy ? "기록을 {뒤져 보고} 있습니다." : "저장된 통화 전사본과 기록, 할 일, 일정, 금전을 뒤져 답합니다. 누구와 무슨 얘기를 했는지, 전화번호, 금액, 날짜를 물으면 됩니다."} />
+    <div class="chat">
+      ${!messages.length && html`<div class="chips">${ASK_SUGGESTIONS.map((s) => html`<button class="chip" onClick=${() => send(s)}>${s}</button>`)}</div>`}
+      ${messages.map((m) => m.role === "user" ? html`<div class="msg user"><div class="bubble">${m.text}</div></div>` : html`<div class=${"msg assistant" + (m.error ? " error" : "")}>
+        <div class="dot"></div>
+        <div class="body"><div class="text">${m.text}</div>
+          ${m.sources?.length ? html`<div class="srcs"><div class="sub">근거가 된 통화</div>${m.sources.map((s) => html`<button class="src" onClick=${() => openSource(s)}><span class="t">${s.title}</span><span class="d">${s.date}</span><${Pill} tone=${s.kind === "record" ? "" : "signal"}>${s.kind === "record" ? "기록" : "확인 대기"}</${Pill}></button>`)}</div>` : ""}
+        </div></div>`)}
+      ${busy && html`<div class="msg assistant"><div class="dot live"></div><div class="body"><div class="text sub">기록을 뒤져 보고 있습니다</div></div></div>`}
+      ${openRecord && html`<div class="panel"><h3>기록 상세</h3><div class="rail-list"><${RecordCard} r=${openRecord} store=${store} toast=${toast} /></div><div class="actions"><button class="btn ghost small" onClick=${() => setOpenUid(null)}>닫기</button></div></div>`}
+      <div ref=${endRef}></div>
+    </div>
+    <form class="askbar" onSubmit=${(e) => { e.preventDefault(); send(input); }}>
+      <input value=${input} onInput=${(e) => setInput(e.target.value)} placeholder="예: 임성재 대리 입금 얘기가 뭐였지?" />
+      <button class="btn primary" type="submit" disabled=${busy || !input.trim()}>묻기</button>
+      ${messages.length ? html`<button class="btn ghost" type="button" onClick=${() => setMessages([])}>지우기</button>` : ""}
+    </form>
+  </div>`;
+}
+
 /* ---------- 전체 ---------- */
-const NAV = [["today", "오늘"], ["orgs", "거래처"], ["tickets", "장애"], ["tasks", "할 일"], ["input", "정리하기"], ["settings", "설정"]];
+const NAV = [["today", "오늘"], ["ask", "물어보기"], ["orgs", "거래처"], ["tickets", "장애"], ["tasks", "할 일"], ["input", "정리하기"], ["settings", "설정"]];
 
 function App() {
   const [authed, setAuthed] = useState(!!getToken());
@@ -507,7 +551,7 @@ function Shell({ onLogout }) {
   if (pendingJob) body = html`<${Confirm} store=${store} initial=${pendingJob} toast=${toast} onDone=${() => setPendingJob(null)} />`;
   else if (store.status === "loading") body = html`<${Band} text="기록을 불러오고 있습니다." />`;
   else if (store.status === "error") body = html`<div><${Band} text="서버에서 기록을 받지 못했습니다." /><div class="panel"><div style="color:var(--amber)">${store.error?.message}</div><div class="actions"><button class="btn" onClick=${store.pull}>다시 시도</button></div></div></div>`;
-  else body = { today: html`<${Today} store=${store} go=${go} toast=${toast} openPending=${openPending} />`, orgs: html`<${Orgs} store=${store} toast=${toast} />`, tickets: html`<${Tickets} store=${store} toast=${toast} />`, tasks: html`<${Tasks} store=${store} toast=${toast} />`, input: html`<${Input} store=${store} toast=${toast} onDone=${() => go("today")} />`, settings: html`<${Settings} store=${store} onLogout=${onLogout} />` }[view] || html`<${Today} store=${store} go=${go} toast=${toast} openPending=${openPending} />`;
+  else body = { today: html`<${Today} store=${store} go=${go} toast=${toast} openPending=${openPending} />`, ask: html`<${Ask} store=${store} toast=${toast} openPending=${openPending} />`, orgs: html`<${Orgs} store=${store} toast=${toast} />`, tickets: html`<${Tickets} store=${store} toast=${toast} />`, tasks: html`<${Tasks} store=${store} toast=${toast} />`, input: html`<${Input} store=${store} toast=${toast} onDone=${() => go("today")} />`, settings: html`<${Settings} store=${store} onLogout=${onLogout} />` }[view] || html`<${Today} store=${store} go=${go} toast=${toast} openPending=${openPending} />`;
   return html`<div class="shell">
     <nav class="rail">
       <div class="brand"><div class="ring" style="width:22px;height:22px;margin:0"></div>사업 비서</div>

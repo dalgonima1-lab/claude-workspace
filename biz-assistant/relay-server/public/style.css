@@ -122,3 +122,26 @@ textarea { min-height: 90px; resize: vertical; }
 .linkish { background: none; border: 0; color: var(--muted); cursor: pointer; padding: 0; font-size: 12.5px; text-decoration: underline; }
 .edit-row { display: flex; gap: 8px; align-items: center; }
 .edit-row input { flex: 1; }
+
+/* 물어보기 */
+.ask { display: flex; flex-direction: column; min-height: calc(100vh - 40px); }
+.chat { flex: 1; display: flex; flex-direction: column; gap: 14px; padding-bottom: 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { background: var(--panel); border: 1px solid var(--line-soft); color: var(--text); border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: 14px; }
+.chip:hover { border-color: var(--signal); }
+.msg { display: flex; gap: 12px; }
+.msg.user { justify-content: flex-end; }
+.msg.user .bubble { background: var(--panel); border-radius: 14px; padding: 10px 14px; max-width: 70%; white-space: pre-wrap; }
+.msg.assistant .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--signal); margin-top: 8px; flex: none; }
+.msg.assistant .dot.live { animation: breathe 1.6s ease-in-out infinite; }
+.msg.assistant.error .dot { background: var(--amber); }
+.msg.assistant.error .text { color: var(--amber); }
+.msg .body { flex: 1; min-width: 0; }
+.msg .text { font-size: 16px; line-height: 1.6; white-space: pre-wrap; max-width: 760px; }
+.srcs { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.src { display: flex; gap: 10px; align-items: center; text-align: left; background: var(--panel); border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer; color: var(--text); }
+.src:hover { outline: 1px solid var(--line); }
+.src .t { flex: 1; font-size: 13.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.src .d { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.askbar { display: flex; gap: 8px; position: sticky; bottom: 0; padding: 12px 0 16px; background: linear-gradient(transparent, var(--ground) 30%); }
+.askbar input { flex: 1; }

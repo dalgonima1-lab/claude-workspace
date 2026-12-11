@@ -44,6 +44,11 @@ class RelayApi(
             json.decodeFromString(DraftReplyResponse.serializer(), it).reply
         }
 
+    suspend fun ask(question: String, history: List<AskTurn>): AskResponse =
+        post("/api/ask", json.encodeToString(AskRequest.serializer(), AskRequest(question, history))) {
+            json.decodeFromString(AskResponse.serializer(), it)
+        }
+
     suspend fun refine(request: RefineRequest): RefineResult =
         post("/api/refine", json.encodeToString(RefineRequest.serializer(), request)) {
             json.decodeFromString(RefineResult.serializer(), it)

@@ -151,3 +151,9 @@ data class RefineResult(
     @SerialName("new_tasks") val newTasks: List<TaskDto> = emptyList(),
     @SerialName("new_money") val newMoney: List<MoneyDto> = emptyList(),
 )
+
+/** /api/ask 요청·응답 */
+@Serializable data class AskTurn(val role: String, val content: String)
+@Serializable data class AskRequest(val question: String, val history: List<AskTurn> = emptyList())
+@Serializable data class AskSource(val uid: String, val kind: String, val title: String = "", val date: String = "")
+@Serializable data class AskResponse(val answer: String = "", val sources: List<AskSource> = emptyList())
