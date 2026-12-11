@@ -14,7 +14,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Business
@@ -179,7 +181,7 @@ private fun MainScaffold(expanded: Boolean, confirmVm: ConfirmViewModel, askVm: 
                     }
                 }
             }
-            Column(Modifier.weight(1f)) { AppNavHost(nav, expanded, confirmVm, askVm, clipboard, onClipboardHandled) }
+            Column(Modifier.weight(1f).imePadding()) { AppNavHost(nav, expanded, confirmVm, askVm, clipboard, onClipboardHandled) }
         }
     } else {
         Scaffold(
@@ -193,7 +195,8 @@ private fun MainScaffold(expanded: Boolean, confirmVm: ConfirmViewModel, askVm: 
                 }
             },
         ) { padding ->
-            Column(Modifier.fillMaxSize().padding(padding)) { AppNavHost(nav, expanded, confirmVm, askVm, clipboard, onClipboardHandled) }
+            // 키보드가 올라오면 그만큼 내용을 밀어 올린다 (하단 탭 높이는 이미 padding에 들어 있으므로 중복 계산하지 않음)
+            Column(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()) { AppNavHost(nav, expanded, confirmVm, askVm, clipboard, onClipboardHandled) }
         }
     }
 }
