@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { businessProfile, ownerTitle } from "./profile.js";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { client, modelId, RefusedError } from "./claude.js";
 import type { Query } from "./db.js";
@@ -78,7 +79,10 @@ export function buildCorpus(items: Item[]): { text: string; sources: Map<string,
   return { text, sources };
 }
 
-const SYSTEM = `당신은 제이피앤텍 대표의 "사업 비서"다. 아래 자료는 대표의 통화 전사본, 정리된 기록, 할 일, 일정, 금전, 거래처 목록이다.
+const SYSTEM = `당신은 ${ownerTitle()}의 "사업 비서"다. 아래 자료는 사용자의 통화 전사본, 정리된 기록, 할 일, 일정, 금전, 거래처 목록이다.
+사용자 맥락:
+${businessProfile()}
+
 사용자의 질문에 자료만 근거로 답한다.
 - 자료에 없는 내용은 지어내지 않고 "기록에 없습니다"라고 말한다. 비슷한 내용이 있으면 그것을 대신 알려 준다 (예: 역 이름이 다른 비슷한 통화).
 - 날짜와 요일은 자료에 적힌 값을 그대로 쓴다. 직접 계산하지 않는다.

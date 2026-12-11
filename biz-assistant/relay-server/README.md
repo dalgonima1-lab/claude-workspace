@@ -46,7 +46,7 @@ Claude API 키는 이 서버의 환경 변수에만 두고, 폰 앱은 공유 �
 
 ## 환경 변수
 
-`.env.example` 참고. `ANTHROPIC_API_KEY`, `APP_SHARED_TOKEN`은 필수. `OPENAI_API_KEY`는 통화 녹음 자동 처리에만 필요. 토큰은 `openssl rand -hex 32`로 만든다.
+`.env.example` 참고. 처음부터 자기 서버로 세우는 절차는 `../SETUP.md`. `ANTHROPIC_API_KEY`, `APP_SHARED_TOKEN`은 필수. 사업 맥락은 `BUSINESS_PROFILE`, `OWNER_TITLE`로 바꾼다 (`lib/profile.ts`). `OPENAI_API_KEY`는 통화 녹음 자동 처리에만 필요. 토큰은 `openssl rand -hex 32`로 만든다.
 
 ## 로컬 확인
 
