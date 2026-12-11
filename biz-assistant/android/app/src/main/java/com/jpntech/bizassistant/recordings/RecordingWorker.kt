@@ -26,6 +26,7 @@ import com.jpntech.bizassistant.data.db.RecordingEntity
 import com.jpntech.bizassistant.data.remote.Analysis
 import com.jpntech.bizassistant.data.sync.SyncEngine
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import java.io.File
 
@@ -44,7 +45,12 @@ data class CallRecording(val mediaId: Long, val name: String, val dateAdded: Lon
  * 4) 분석 결과를 대기함에 저장하고 알림을 띄운다 (설정에 따라 바로 등록)
  */
 class RecordingWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
-    companion object { const val KEY_AFTER_CALL = "afterCall"; const val KEY_RETRY_ERRORS = "retryErrors" }
+    companion object {
+        const val KEY_AFTER_CALL = "afterCall"
+        const val KEY_RETRY_ERRORS = "retryErrors"
+        /** 통화 종료 작업, 변경 감시 작업, 주기 점검이 동시에 돌아도 녹음은 한 번에 하나씩만 처리한다. */
+        private val processingLock = kotlinx.coroutines.sync.Mutex()
+    }
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = true }
 
     override suspend fun doWork(): Result {
@@ -71,7 +77,13 @@ class RecordingWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     if (afterCall && System.currentTimeMillis() - rec.dateAdded > 10 * 60 * 1000) continue
                     if (!isStable(rec)) continue
                     runCatching { setForeground(progressInfo("통화 내용을 정리하는 중")) }
-                    if (!process(rec, settings.autoRegister)) needRetry = true
+                    val ok = processingLock.withLock {
+                        // 잠금을 기다리는 사이 다른 작업이 끝냈을 수 있다.
+                        val latest = app.repository.db.recordings().byMediaId(rec.mediaId)
+                        if (latest != null && latest.status != "retry" && latest.status != "error") true
+                        else process(rec, settings.autoRegister)
+                    }
+                    if (!ok) needRetry = true
                     processedAny = true
                 }
                 if (processedAny) break
